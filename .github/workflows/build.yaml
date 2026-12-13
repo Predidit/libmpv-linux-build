@@ -190,7 +190,7 @@ jobs:
         # Build brotli (decoder) and zstd statically with -fPIC into build_libs
         # so libmpv.so.2 does not dynamically depend on libbrotlidec.so / libzstd.so.
         BUILD_LIBS="${MPV_BUILD_PATH}/build_libs"
-        mkdir -p "${BUILD_LIBS}/lib/pkgconfig" "${BUILD_LIBS}/include/brotli"
+        mkdir -p "${BUILD_LIBS}/lib/pkgconfig" "${BUILD_LIBS}/include/brotli-sys/brotli"
 
         BROTLI_SRC=${RUNNER_TEMP}/brotli
         rm -rf "${BROTLI_SRC}"
@@ -205,18 +205,18 @@ jobs:
         done
         ar rcs "${BUILD_LIBS}/lib/libbrotlidec.a" "${brotli_objs[@]}"
         ranlib "${BUILD_LIBS}/lib/libbrotlidec.a"
-        cp "${BROTLI_SRC}"/c/include/brotli/*.h "${BUILD_LIBS}/include/brotli/"
+        cp "${BROTLI_SRC}"/c/include/brotli/*.h "${BUILD_LIBS}/include/brotli-sys/brotli/"
         cat > "${BUILD_LIBS}/lib/pkgconfig/libbrotlidec.pc" <<EOF
         prefix=${BUILD_LIBS}
         exec_prefix=\${prefix}
         libdir=\${prefix}/lib
-        includedir=\${prefix}/include
+        includedir=\${prefix}/include/brotli-sys
 
         Name: libbrotlidec
         Description: Brotli decoder library
         Version: 1.2.1
         Libs: -L\${libdir} -lbrotlidec
-        Cflags: -I\${includedir}
+        Cflags: -isystem\${includedir}
         EOF
 
         ZSTD_SRC=${RUNNER_TEMP}/zstd
