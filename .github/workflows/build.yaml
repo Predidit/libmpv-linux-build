@@ -147,6 +147,8 @@ jobs:
         ./use-rubberband-master
         ./use-libdisplay-info-master
         ./use-dav1d-custom 1.5.5
+        ./use-brotli-custom db24a98aed38a16de78cc05ca15cdd8dc2a0d92d
+        ./use-zstd-custom f8745da6ff1ad1e7bab384bd1f9d742439278e99
         ./use-ffmpeg-custom 359c82515228774eb683dffce9d623b6b4a2fa53
         ./use-libass-master
         ./use-libplacebo-custom b785229836d6879249ecb21551ba098ed549b5f6
@@ -186,52 +188,6 @@ jobs:
         cd ../
 
         ./clean
-
-        # Build brotli (decoder) and zstd statically with -fPIC into build_libs
-        # so libmpv.so.2 does not dynamically depend on libbrotlidec.so / libzstd.so.
-        BUILD_LIBS="${MPV_BUILD_PATH}/build_libs"
-        mkdir -p "${BUILD_LIBS}/lib/pkgconfig" "${BUILD_LIBS}/include/brotli-sys/brotli"
-
-        BROTLI_SRC=${RUNNER_TEMP}/brotli
-        rm -rf "${BROTLI_SRC}"
-        git clone --depth 1 --branch v1.2.1 https://github.com/google/brotli.git "${BROTLI_SRC}"
-        test "$(git -C "${BROTLI_SRC}" rev-parse HEAD)" = "db24a98aed38a16de78cc05ca15cdd8dc2a0d92d"
-        mkdir -p "${BROTLI_SRC}/_build"
-        brotli_objs=()
-        for src in "${BROTLI_SRC}"/c/common/*.c "${BROTLI_SRC}"/c/dec/*.c; do
-          obj="${BROTLI_SRC}/_build/$(basename "$(dirname "$src")")_$(basename "$src").o"
-          gcc -O2 -fPIC -fvisibility=hidden -I"${BROTLI_SRC}/c/include" -c "$src" -o "$obj"
-          brotli_objs+=("$obj")
-        done
-        ar rcs "${BUILD_LIBS}/lib/libbrotlidec.a" "${brotli_objs[@]}"
-        ranlib "${BUILD_LIBS}/lib/libbrotlidec.a"
-        cp "${BROTLI_SRC}"/c/include/brotli/*.h "${BUILD_LIBS}/include/brotli-sys/brotli/"
-        cat > "${BUILD_LIBS}/lib/pkgconfig/libbrotlidec.pc" <<EOF
-        prefix=${BUILD_LIBS}
-        exec_prefix=\${prefix}
-        libdir=\${prefix}/lib
-        includedir=\${prefix}/include/brotli-sys
-
-        Name: libbrotlidec
-        Description: Brotli decoder library
-        Version: 1.2.1
-        Libs: -L\${libdir} -lbrotlidec
-        Cflags: -isystem\${includedir}
-        EOF
-
-        ZSTD_SRC=${RUNNER_TEMP}/zstd
-        rm -rf "${ZSTD_SRC}"
-        git clone --depth 1 --branch v1.5.7 https://github.com/facebook/zstd.git "${ZSTD_SRC}"
-        test "$(git -C "${ZSTD_SRC}" rev-parse HEAD)" = "f8745da6ff1ad1e7bab384bd1f9d742439278e99"
-        meson setup "${ZSTD_SRC}/_build" "${ZSTD_SRC}/build/meson" \
-          --prefix="${BUILD_LIBS}" --libdir=lib \
-          -Ddefault_library=static -Db_staticpic=true \
-          -Dlegacy_level=0 -Ddebug_level=0 \
-          -Dbin_programs=false -Dbin_tests=false -Dbin_contrib=false \
-          -Dmulti_thread=disabled -Dzlib=disabled -Dlzma=disabled -Dlz4=disabled
-        ninja -C "${ZSTD_SRC}/_build" -j$(nproc)
-        ninja -C "${ZSTD_SRC}/_build" install
-
         ./build -j$(nproc)
 
         mkdir -p $GITHUB_WORKSPACE/artifacts

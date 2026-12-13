@@ -27,6 +27,8 @@ do_clone_all()
     do_clone "libass"     "https://github.com/libass/libass.git"
     do_clone "libplacebo" "https://github.com/haasn/libplacebo.git"
     do_clone "dav1d"      "https://code.videolan.org/videolan/dav1d.git"
+    do_clone "brotli"     "https://github.com/google/brotli.git"
+    do_clone "zstd"       "https://github.com/facebook/zstd.git"
     do_clone "mpv"        "https://github.com/mpv-player/mpv.git"
 }
 
@@ -65,7 +67,7 @@ do_releasetag()
     local prefix=  # by default, don't use a prefix
     case "$1" in
         ffmpeg) prefix=n;;  # e.g. n3.3.1
-        mpv|libplacebo)    prefix=v;;  # e.g. v0.26.0
+        mpv|libplacebo|brotli|zstd)    prefix=v;;  # e.g. v0.26.0
     esac
 
     (
@@ -117,6 +119,8 @@ checkout_libdisplay_info=master
 checkout_libass=master
 checkout_libplacebo=master
 checkout_dav1d=master
+checkout_brotli=master
+checkout_zstd=release
 checkout_mpv=master
 
 
@@ -130,6 +134,8 @@ checkout_all()
     checkout libass $checkout_libass
     checkout libplacebo $checkout_libplacebo
     checkout dav1d $checkout_dav1d
+    checkout brotli $checkout_brotli
+    checkout zstd $checkout_zstd
     checkout mpv $checkout_mpv
 }
 

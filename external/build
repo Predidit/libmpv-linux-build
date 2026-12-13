@@ -20,6 +20,10 @@ scripts/libass-config
 scripts/libass-build "$@"
 scripts/dav1d-config
 scripts/dav1d-build "$@"
+scripts/brotli-config
+scripts/brotli-build "$@"
+scripts/zstd-config
+scripts/zstd-build "$@"
 scripts/ffmpeg-config
 scripts/ffmpeg-build "$@"
 scripts/mpv-config

@@ -11,5 +11,7 @@ scripts/libdisplay-info-clean
 scripts/libass-clean
 scripts/libplacebo-clean
 scripts/dav1d-clean
+scripts/brotli-clean
+scripts/zstd-clean
 scripts/mpv-clean
 rm -rf build_libs

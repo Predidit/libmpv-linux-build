@@ -1,0 +1,30 @@
+#!/bin/sh
+set -e
+
+BUILD="$(pwd)"
+newline="
+"
+
+if test -f "$BUILD"/zstd_options ; then
+    IFS=$newline
+    set -- $(cat "$BUILD"/zstd_options) "$@"
+    unset -v IFS
+fi
+
+OPTIONS="-Ddefault_library=static -Db_staticpic=true -Dlegacy_level=0 -Ddebug_level=0 -Dbin_programs=false -Dbin_tests=false -Dbin_contrib=false -Dmulti_thread=disabled -Dzlib=disabled -Dlzma=disabled -Dlz4=disabled"
+
+case "$PKG_CONFIG_PATH" in
+  '')
+    export PKG_CONFIG_PATH="$BUILD/build_libs/lib/pkgconfig"
+    ;;
+  *)
+    export PKG_CONFIG_PATH="$BUILD/build_libs/lib/pkgconfig:$PKG_CONFIG_PATH"
+    ;;
+esac
+
+cd "$BUILD"/zstd
+
+test -d _build && OPTIONS="$OPTIONS --wipe"
+echo Using zstd options: $OPTIONS "$@"
+
+meson setup _build build/meson --prefix="$BUILD/build_libs" --libdir="$BUILD/build_libs/lib" $OPTIONS "$@"
