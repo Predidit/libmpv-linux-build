@@ -1,5 +1,5 @@
 diff --git a/configure b/configure
-index 5f1bceb..50ab4e2 100644
+index aadbdf1..588e753 100755
 --- a/configure
 +++ b/configure
 @@ -222,6 +222,7 @@ External library support:
@@ -34,7 +34,7 @@ index 5f1bceb..50ab4e2 100644
      libzvbi
      lv2
      mediacodec
-@@ -4075,11 +4079,11 @@ ftp_protocol_select="tcp_protocol"
+@@ -4093,11 +4097,11 @@ ftp_protocol_select="tcp_protocol"
  gopher_protocol_select="tcp_protocol"
  gophers_protocol_select="tls_protocol"
  http_protocol_select="tcp_protocol"
@@ -49,7 +49,7 @@ index 5f1bceb..50ab4e2 100644
  icecast_protocol_select="http_protocol"
  mmsh_protocol_select="http_protocol"
  mmst_protocol_select="network"
-@@ -4364,7 +4368,7 @@ avfilter_deps="avutil"
+@@ -4382,7 +4386,7 @@ avfilter_deps="avutil"
  avfilter_suggest="libm stdatomic zlib"
  avformat_deps="avcodec avutil"
  avformat_select="golomb"
@@ -58,7 +58,7 @@ index 5f1bceb..50ab4e2 100644
  avutil_suggest="amf clock_gettime ffnvcodec gcrypt libm zlib libdrm libmfx opencl openssl user32 vaapi vulkan videotoolbox corefoundation corevideo coremedia bcrypt stdatomic"
  swresample_deps="avutil"
  swresample_suggest="libm libsoxr stdatomic"
-@@ -7298,6 +7302,8 @@ enabled lv2               && require_pkg_config lv2 lilv-0 "lilv/lilv.h" lilv_wo
+@@ -7317,6 +7321,8 @@ enabled lv2               && require_pkg_config lv2 lilv-0 "lilv/lilv.h" lilv_wo
  enabled libiec61883       && require libiec61883 libiec61883/iec61883.h iec61883_cmp_connect -lraw1394 -lavc1394 -lrom1394 -liec61883
  enabled libass            && require_pkg_config libass "libass >= 0.11.0" ass/ass.h ass_library_init
  enabled libbluray         && require_pkg_config libbluray libbluray libbluray/bluray.h bd_open
@@ -67,7 +67,7 @@ index 5f1bceb..50ab4e2 100644
  enabled libbs2b           && require_pkg_config libbs2b libbs2b bs2b.h bs2b_open
  enabled libcaca           && require_pkg_config libcaca caca caca.h caca_create_canvas
  enabled libcodec2         && require libcodec2 codec2/codec2.h codec2_create -lcodec2
-@@ -7489,6 +7495,8 @@ enabled libxeveb          && require_pkg_config libxeveb "xeveb >= 0.5.1" "xeve.
+@@ -7512,6 +7518,8 @@ enabled libxeveb          && require_pkg_config libxeveb "xeveb >= 0.5.1" "xeve.
  enabled libxvid           && require libxvid xvid.h xvid_global -lxvidcore
  enabled libzimg           && require_pkg_config libzimg "zimg >= 2.7.0" zimg.h zimg_get_api_version
  enabled libzmq            && require_pkg_config libzmq "libzmq >= 4.2.1" zmq.h zmq_ctx_new
@@ -77,7 +77,7 @@ index 5f1bceb..50ab4e2 100644
                               { test_cpp_condition libzvbi.h "VBI_VERSION_MAJOR > 0 || VBI_VERSION_MINOR > 2 || VBI_VERSION_MINOR == 2 && VBI_VERSION_MICRO >= 28" ||
                                 enabled gpl || die "ERROR: libzvbi requires version 0.2.28 or --enable-gpl."; }
 diff --git a/libavformat/http.c b/libavformat/http.c
-index d4dde2b..4dca7a1 100644
+index 29e774d..3061e3a 100644
 --- a/libavformat/http.c
 +++ b/libavformat/http.c
 @@ -29,6 +29,12 @@
@@ -134,10 +134,10 @@ index d4dde2b..4dca7a1 100644
      unsigned int retry_after;
      int initial_requests; /* whether or not to limit requests to initial_request_size */
  
-@@ -454,6 +480,36 @@ static int is_end_of_resource(HTTPContext *s, int err, uint64_t off)
- /* Return non zero if error. With end_is_eof, the caller reports the end of a
-  * resource of unknown size as EOF, and the 416 that marks it is retried only
-  * if reconnect_on_http_error lists 416 by number. */
+@@ -451,6 +477,36 @@ static int is_end_of_resource(HTTPContext *s, int err, uint64_t off)
+             s->filesize_from_content_range <= off);
+ }
+ 
 +static void http_free_decompressor(HTTPContext *s)
 +{
 +#if CONFIG_ZLIB
@@ -168,11 +168,11 @@ index d4dde2b..4dca7a1 100644
 +    s->compressed = HTTP_COMPRESSION_NONE;
 +}
 +
- static int http_open_cnx(URLContext *h, AVDictionary **options, int end_is_eof)
+ static int take_skip_open_retries(AVDictionary **options)
  {
-     HTTPAuthType cur_auth_type, cur_proxy_auth_type;
-@@ -871,9 +927,7 @@ static int http_open(URLContext *h, const char *uri, int flags,
-     ret = http_open_cnx(h, options, 0);
+     if (!options || !av_dict_get(*options, FF_HTTP_SKIP_OPEN_RETRIES, NULL, 0))
+@@ -889,9 +945,7 @@ static int http_open(URLContext *h, const char *uri, int flags,
+     ret = http_open_cnx(h, options, 0, skip_retries);
  bail_out:
      if (ret < 0) {
 -#if CONFIG_ZLIB
@@ -182,7 +182,7 @@ index d4dde2b..4dca7a1 100644
          av_dict_free(&s->chained_options);
          av_dict_free(&s->cookie_dict);
          av_dict_free(&s->redirect_cache);
-@@ -1073,6 +1127,44 @@ static int parse_content_encoding(URLContext *h, const char *p)
+@@ -1091,6 +1145,44 @@ static int parse_content_encoding(URLContext *h, const char *p)
                 "Compressed (%s) content, need zlib with gzip support\n", p);
          return AVERROR(ENOSYS);
  #endif /* CONFIG_ZLIB */
@@ -227,7 +227,7 @@ index d4dde2b..4dca7a1 100644
      } else if (!av_strncasecmp(p, "identity", 8)) {
          // The normal, no-encoding case (although servers shouldn't include
          // the header at all if this is the case).
-@@ -1576,6 +1668,9 @@ static int http_read_header(URLContext *h)
+@@ -1594,6 +1686,9 @@ static int http_read_header(URLContext *h)
      if (s->seekable == -1 && s->is_mediagateway && s->filesize == 2000000000)
          h->is_streamed = 1; /* we can in fact _not_ seek */
  
@@ -237,7 +237,7 @@ index d4dde2b..4dca7a1 100644
      if (h->is_streamed)
          s->initial_requests = 0; /* unable to use partial requests */
  
-@@ -1776,9 +1871,7 @@ static int http_connect(URLContext *h, const char *path, const char *local_path,
+@@ -1794,9 +1889,7 @@ static int http_connect(URLContext *h, const char *path, const char *local_path,
      s->willclose        = !keep_alive;
      s->end_chunked_post = 0;
      s->end_header       = 0;
@@ -248,7 +248,7 @@ index d4dde2b..4dca7a1 100644
      if (post && !s->post_data && !send_expect_100) {
          /* Pretend that it did work. We didn't read any header yet, since
           * we've still to send the POST data, but the code calling this
-@@ -1927,12 +2020,104 @@ static int http_buf_read(URLContext *h, uint8_t *buf, int size)
+@@ -1945,12 +2038,104 @@ static int http_buf_read(URLContext *h, uint8_t *buf, int size)
      return len;
  }
  
@@ -354,7 +354,7 @@ index d4dde2b..4dca7a1 100644
  
      if (!s->inflate_buffer) {
          s->inflate_buffer = av_malloc(DECOMPRESS_BUF_SIZE);
-@@ -1940,6 +2125,15 @@ static int http_buf_read_compressed(URLContext *h, uint8_t *buf, int size)
+@@ -1958,6 +2143,15 @@ static int http_buf_read_compressed(URLContext *h, uint8_t *buf, int size)
              return AVERROR(ENOMEM);
      }
  
@@ -370,7 +370,7 @@ index d4dde2b..4dca7a1 100644
      if (s->inflate_stream.avail_in == 0) {
          int read = http_buf_read(h, s->inflate_buffer, DECOMPRESS_BUF_SIZE);
          if (read == AVERROR(EAGAIN)) {
-@@ -1961,8 +2155,11 @@ static int http_buf_read_compressed(URLContext *h, uint8_t *buf, int size)
+@@ -1979,8 +2173,11 @@ static int http_buf_read_compressed(URLContext *h, uint8_t *buf, int size)
                 ret, s->inflate_stream.msg);
  
      return size - s->inflate_stream.avail_out;
@@ -383,7 +383,7 @@ index d4dde2b..4dca7a1 100644
  
  /* Record the end of the resource if err is the 416 that marks it. */
  static int http_end_of_resource(HTTPContext *s, int err)
-@@ -2005,10 +2202,10 @@ static int http_read_stream(URLContext *h, uint8_t *buf, int size)
+@@ -2023,10 +2220,10 @@ static int http_read_stream(URLContext *h, uint8_t *buf, int size)
                 ? AVERROR(EIO) : AVERROR_EOF;
      }
  
@@ -396,7 +396,7 @@ index d4dde2b..4dca7a1 100644
  
  retry:
      read_ret = http_buf_read(h, buf, size);
-@@ -2218,10 +2415,7 @@ static int http_close(URLContext *h)
+@@ -2236,10 +2433,7 @@ static int http_close(URLContext *h)
      int ret = 0;
      HTTPContext *s = h->priv_data;
  
@@ -408,7 +408,7 @@ index d4dde2b..4dca7a1 100644
  
      if (s->hd && !s->end_chunked_post)
          /* Close the write direction by sending the end of chunked encoding. */
-@@ -2260,9 +2454,7 @@ static int64_t http_seek_internal(URLContext *h, int64_t off, int whence, int fo
+@@ -2278,9 +2472,7 @@ static int64_t http_seek_internal(URLContext *h, int64_t off, int whence, int fo
      uint64_t old_chunksize = s->chunksize;
      int old_chunkend = s->chunkend;
      int old_willclose = s->willclose;
@@ -418,7 +418,7 @@ index d4dde2b..4dca7a1 100644
      int old_end_of_resource = s->end_of_resource;
      uint8_t old_buf[BUFFER_SIZE];
      int old_buf_size, ret;
-@@ -2270,8 +2462,8 @@ static int64_t http_seek_internal(URLContext *h, int64_t off, int whence, int fo
+@@ -2288,8 +2480,8 @@ static int64_t http_seek_internal(URLContext *h, int64_t off, int whence, int fo
      uint8_t discard[4096];
  
      if (whence == AVSEEK_SIZE)
@@ -429,7 +429,7 @@ index d4dde2b..4dca7a1 100644
          return AVERROR(ENOSYS);
  
      if (whence == SEEK_CUR)
-@@ -2359,9 +2551,7 @@ static int64_t http_seek_internal(URLContext *h, int64_t off, int whence, int fo
+@@ -2377,9 +2569,7 @@ static int64_t http_seek_internal(URLContext *h, int64_t off, int whence, int fo
              s->chunksize = old_chunksize;
              s->chunkend  = old_chunkend;
              s->willclose = old_willclose;
@@ -439,7 +439,7 @@ index d4dde2b..4dca7a1 100644
          }
          s->off = old_off;
          s->end_of_resource = old_end_of_resource;
-@@ -2450,9 +2640,7 @@ static int http_proxy_close(URLContext *h)
+@@ -2468,9 +2658,7 @@ static int http_proxy_close(URLContext *h)
      HTTPContext *s = h->priv_data;
      if (s->hd)
          ffurl_closep(&s->hd);

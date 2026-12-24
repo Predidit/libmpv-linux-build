@@ -149,7 +149,7 @@ jobs:
         ./use-dav1d-custom 1.5.5
         ./use-brotli-custom db24a98aed38a16de78cc05ca15cdd8dc2a0d92d
         ./use-zstd-custom f8745da6ff1ad1e7bab384bd1f9d742439278e99
-        ./use-ffmpeg-custom 359c82515228774eb683dffce9d623b6b4a2fa53
+        ./use-ffmpeg-custom b6699e4b484888dc1dee612d7ffe65f7900f05a0
         ./use-libass-master
         ./use-libplacebo-custom b785229836d6879249ecb21551ba098ed549b5f6
         ./use-mpv-custom 09cf7a11f27d9caed31b3e8a6c9ddc45ed788c95

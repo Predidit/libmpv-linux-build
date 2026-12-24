@@ -1,5 +1,5 @@
 diff --git a/libavformat/hls.c b/libavformat/hls.c
-index 91bc7fa..2889050 100644
+index 2cea4df..a342967 100644
 --- a/libavformat/hls.c
 +++ b/libavformat/hls.c
 @@ -88,6 +88,8 @@ struct segment {
@@ -11,7 +11,7 @@ index 91bc7fa..2889050 100644
  };
  
  struct rendition;
-@@ -282,6 +284,7 @@ typedef struct HLSContext {
+@@ -281,6 +283,7 @@ typedef struct HLSContext {
      AVIOInterruptCB *interrupt_callback;
      AVDictionary *avio_opts;
      AVDictionary *seg_format_opts;
@@ -32,7 +32,7 @@ index 91bc7fa..2889050 100644
  } HLSContext;
  
  static void free_segment_dynarray(struct segment **segments, int n_segments)
-@@ -1026,6 +1035,8 @@ static int parse_playlist(HLSContext *c, const char *url,
+@@ -1050,6 +1059,8 @@ static int parse_playlist(HLSContext *c, const char *url,
      int64_t start_time_offset = 0;
      int time_offset_flag = 0;
      int finished = 0;
@@ -40,8 +40,8 @@ index 91bc7fa..2889050 100644
 +    int next_seg_after_discontinuity = 0;
  
      if (is_http && !in && c->http_persistent && c->playlist_pb) {
-         in = c->playlist_pb;
-@@ -1207,6 +1218,14 @@ static int parse_playlist(HLSContext *c, const char *url,
+         int can_reopen = 1;
+@@ -1245,6 +1256,14 @@ static int parse_playlist(HLSContext *c, const char *url,
              discontinuity_seq = strtoull(ptr, NULL, 10);
          } else if (!strcmp(line, "#EXT-X-DISCONTINUITY")) {
              discontinuity_seq++;
@@ -56,7 +56,7 @@ index 91bc7fa..2889050 100644
          } else if (av_strstart(line, "#EXTINF:", &ptr)) {
              double d = atof(ptr) * AV_TIME_BASE;
              if (d < 0 || d > INT64_MAX || isnan(d)) {
-@@ -1316,6 +1335,9 @@ static int parse_playlist(HLSContext *c, const char *url,
+@@ -1354,6 +1373,9 @@ static int parse_playlist(HLSContext *c, const char *url,
                  }
  
                  seg->init_section = cur_init_section;
@@ -66,7 +66,7 @@ index 91bc7fa..2889050 100644
              }
          }
      }
-@@ -2662,6 +2684,8 @@ static int hls_read_header(AVFormatContext *s)
+@@ -2723,6 +2745,8 @@ static int hls_read_header(AVFormatContext *s)
      c->first_timestamp_pls = NULL;
      c->first_timestamp_locked = 0;
      c->cur_timestamp = AV_NOPTS_VALUE;
@@ -75,7 +75,7 @@ index 91bc7fa..2889050 100644
  
      if ((ret = ffio_copy_url_options(s->pb, &c->avio_opts)) < 0)
          return ret;
-@@ -2869,7 +2893,56 @@ static int hls_read_header(AVFormatContext *s)
+@@ -2930,7 +2954,56 @@ static int hls_read_header(AVFormatContext *s)
              pls->ctx->max_analyze_duration = s->max_analyze_duration > 0 ? s->max_analyze_duration : 4 * AV_TIME_BASE;
              pls->ctx->interrupt_callback = s->interrupt_callback;
              url = av_strdup(pls->segments[0]->url);
@@ -133,7 +133,7 @@ index 91bc7fa..2889050 100644
  
              for (int n = 0; n < pls->n_segments; n++)
                  if (ret >= 0)
-@@ -3186,6 +3259,67 @@ retry:
+@@ -3268,6 +3341,67 @@ retry:
                  }
  
                  seg = current_segment(pls);
@@ -201,7 +201,7 @@ index 91bc7fa..2889050 100644
                  if (seg && seg->key_type == KEY_SAMPLE_AES && !strstr(pls->ctx->iformat->name, "mov")) {
                      enum AVCodecID codec_id = pls->ctx->streams[pls->pkt->stream_index]->codecpar->codec_id;
                      memcpy(c->crypto_ctx.iv, seg->iv, sizeof(seg->iv));
-@@ -3341,6 +3475,9 @@ static int hls_read_seek(AVFormatContext *s, int stream_index,
+@@ -3423,6 +3557,9 @@ static int hls_read_seek(AVFormatContext *s, int stream_index,
                                 int64_t timestamp, int flags)
  {
      HLSContext *c = s->priv_data;
@@ -211,7 +211,7 @@ index 91bc7fa..2889050 100644
      struct playlist *seek_pls = NULL;
      int i, j;
      int stream_subdemuxer_index;
-@@ -3521,8 +3658,8 @@ static int hls_probe(const AVProbeData *p)
+@@ -3579,8 +3716,8 @@ static int hls_probe(const AVProbeData *p)
              !mime_x &&
              !av_match_ext    (p->filename, "m3u8,m3u") &&
               ff_match_url_ext(p->filename, "m3u8,m3u") <= 0) {
@@ -222,7 +222,7 @@ index 91bc7fa..2889050 100644
          }
          if (mime_x)
              av_log(NULL, AV_LOG_WARNING, "mime type is not rfc8216 compliant\n");
-@@ -3572,6 +3709,10 @@ static const AVOption hls_options[] = {
+@@ -3630,6 +3767,10 @@ static const AVOption hls_options[] = {
          OFFSET(seg_format_opts), AV_OPT_TYPE_DICT, {.str = NULL}, 0, 0, FLAGS},
      {"seg_max_retry", "Maximum number of times to reload a segment on error.",
       OFFSET(seg_max_retry), AV_OPT_TYPE_INT, {.i64 = 0}, 0, INT_MAX, FLAGS},
