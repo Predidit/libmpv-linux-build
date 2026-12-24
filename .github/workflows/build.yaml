@@ -151,8 +151,8 @@ jobs:
         ./use-zstd-custom f8745da6ff1ad1e7bab384bd1f9d742439278e99
         ./use-ffmpeg-custom b6699e4b484888dc1dee612d7ffe65f7900f05a0
         ./use-libass-master
-        ./use-libplacebo-custom b785229836d6879249ecb21551ba098ed549b5f6
-        ./use-mpv-custom 09cf7a11f27d9caed31b3e8a6c9ddc45ed788c95
+        ./use-libplacebo-custom aaafef9d3f42daadb89511a04a83f6355443abae
+        ./use-mpv-custom af4a2cd74959d5f734f3d772dae7362c661cf740
 
         echo "updating submodules"
 
