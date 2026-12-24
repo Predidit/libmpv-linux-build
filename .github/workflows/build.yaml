@@ -148,7 +148,7 @@ jobs:
         ./use-libdisplay-info-master
         ./use-dav1d-custom 1.5.5
         ./use-brotli-custom db24a98aed38a16de78cc05ca15cdd8dc2a0d92d
-        ./use-zstd-custom f8745da6ff1ad1e7bab384bd1f9d742439278e99
+        ./use-zstd-custom 916e8e70b33317d469a41ee837e47317807815c8
         ./use-ffmpeg-custom b6699e4b484888dc1dee612d7ffe65f7900f05a0
         ./use-libass-master
         ./use-libplacebo-custom aaafef9d3f42daadb89511a04a83f6355443abae
